@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#08030b">
+<title>من محمود إلى روريته ❤️</title>
+<style>
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { margin:0; width:100%; height:100%; overflow:hidden; }
+body {
+  background: radial-gradient(ellipse at 50% 45%, #26091b 0%, #100611 42%, #030205 100%);
+  font-family: Georgia, "Noto Naskh Arabic", serif;
+  color:#ffe2ef;
+}
+canvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
+.vignette {
+  position:absolute; inset:0; pointer-events:none;
+  background: radial-gradient(ellipse at center, transparent 35%, rgba(0,0,0,.52) 100%);
+}
+.top {
+  position:absolute; top: max(6vh, 28px); left:0; right:0;
+  text-align:center; padding:0 16px; z-index:2;
+  opacity:0; transform:translateY(-10px);
+  transition: opacity 1.6s ease, transform 1.6s ease;
+}
+.top.show { opacity:1; transform:translateY(0); }
+.top .eyebrow {
+  font: 11px/1.5 Arial,sans-serif; letter-spacing:5px;
+  color:#d99bb7; text-transform:uppercase; margin-bottom:12px;
+}
+.top h1 {
+  margin:0; font-size:clamp(23px,5vw,38px); font-weight:400;
+  color:#ffe0ed; text-shadow:0 0 12px #ff4b9b, 0 0 34px rgba(255,32,119,.7);
+}
+.bottom {
+  position:absolute; bottom:max(6vh,25px); left:0; right:0;
+  text-align:center; z-index:2; opacity:0;
+  transition:opacity 1.8s ease;
+  color:#e9b3ca; font:11px Arial,sans-serif; letter-spacing:4px;
+  text-shadow:0 0 14px #ff4b9b;
+}
+.bottom.show { opacity:.85; }
+.intro {
+  position:absolute; inset:0; z-index:5; display:flex; align-items:center;
+  justify-content:center; flex-direction:column; text-align:center;
+  padding:28px; background:radial-gradient(ellipse at center, rgba(49,8,32,.92), rgba(3,2,5,.98) 72%);
+  transition:opacity 1.4s ease, visibility 1.4s ease;
+}
+.intro.hide { opacity:0; visibility:hidden; pointer-events:none; }
+.intro .small { color:#d99bb7; font:11px Arial,sans-serif; letter-spacing:5px; margin-bottom:20px; }
+.intro h2 {
+  font-size:clamp(28px,7vw,48px); font-weight:400; line-height:1.5;
+  margin:0 0 12px; color:#ffe3ef; text-shadow:0 0 20px rgba(255,53,132,.65);
+}
+.intro p { color:#cda6b8; font-size:15px; margin:0 0 30px; }
+.open-btn {
+  border:1px solid rgba(255,151,193,.65); color:#ffe4ef;
+  background:linear-gradient(135deg,rgba(255,75,145,.22),rgba(120,15,66,.16));
+  border-radius:999px; padding:14px 34px; font-size:16px;
+  font-family:inherit; cursor:pointer; box-shadow:0 0 24px rgba(255,40,120,.18);
+  transition:transform .3s ease, box-shadow .3s ease;
+}
+.open-btn:active { transform:scale(.96); }
+.hint { margin-top:18px; color:#8f6b7c; font:10px Arial,sans-serif; letter-spacing:2px; }
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div class="vignette"></div>
+
+<header class="top" id="top">
+  <div class="eyebrow">A LITTLE UNIVERSE OF LOVE</div>
+  <h1>من محمود إلى روريته</h1>
+</header>
+
+<footer class="bottom" id="bottom">أحبك • I LOVE YOU • POUR TOUJOURS • ∞</footer>
+
+<section class="intro" id="intro">
+  <div class="small">A MESSAGE FROM MAHMOUD</div>
+  <h2>إلى روريته ❤️</h2>
+  <p>هناك كلمات لا تكفيها لغة واحدة...</p>
+  <button class="open-btn" id="open">افتحي رسالتي</button>
+  <div class="hint">MADE WITH LOVE</div>
+</section>
+
+<script>
+(() => {
+  const canvas = document.getElementById('scene');
+  const ctx = canvas.getContext('2d', { alpha:true });
+  const intro = document.getElementById('intro');
+  const topText = document.getElementById('top');
+  const bottomText = document.getElementById('bottom');
+  const openBtn = document.getElementById('open');
+
+  const phrases = [
+    'أحبك','I love you','Je t’aime','Te amo','Ich liebe dich','Ti amo',
+    'Eu te amo','Я тебя люблю','愛してる','사랑해','我爱你','Te quiero',
+    'Ik hou van jou','Jeg elsker dig','Jag älskar dig','Mahal kita',
+    'Seni seviyorum','Σ’ αγαπώ','Kocham cię','Szeretlek','Volim te',
+    'Miluji tě','Ljubim te','אני אוהב אותך','मैं तुमसे प्यार करता हूँ',
+    'আমি তোমাকে ভালোবাসি','ฉันรักคุณ','நான் உன்னை காதலிக்கிறேன்',
+    'Ngiyakuthanda','Nakupenda','Quérote','T’estimo','Maite zaitut',
+    'Te iubesc','Anh yêu em','我愛你','دوستت دارم','Mwen renmen ou',
+    'Aroha ahau ki a koe','Ik hou van je','愛してるよ','أحبك'
+  ];
+
+  let width=0, height=0, dpr=1, particles=[], stars=[];
+  let startedAt=0, running=false, lastTime=0;
+
+  const rand=(a,b)=>a+Math.random()*(b-a);
+
+  function heartPoint(t) {
+    return {
+      x: 16*Math.pow(Math.sin(t),3),
+      y: -(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))
+    };
+  }
+
+  // Generate points uniformly inside the heart silhouette.
+  function insideHeart(x,y) {
+    const a=x*x+y*y-1;
+    return a*a*a-x*x*y*y*y <= 0;
+  }
+
+  function makeParticles() {
+    particles=[];
+    const count = Math.min(1250, Math.max(650, Math.floor(width*height/650)));
+    for(let i=0;i<count;i++) {
+      let x,y,tries=0;
+      do {
+        x=rand(-1.18,1.18); y=rand(-1.18,1.18);
+        tries++;
+      } while(!insideHeart(x,y) && tries<500);
+      if(tries>=500) continue;
+      particles.push({
+        x:x*16, y:-y*16, z:rand(-5.5,5.5),
+        phrase:phrases[i%phrases.length],
+        size:rand(7.5,11.5),
+        phase:rand(0,Math.PI*2),
+        hue:rand(-8,10),
+        shimmer:rand(.75,1)
+      });
+    }
+  }
+
+  function makeStars() {
+    stars=[];
+    for(let i=0;i<95;i++) stars.push({
+      x:Math.random()*width, y:Math.random()*height,
+      r:rand(.35,1.35), phase:rand(0,Math.PI*2)
+    });
+  }
+
+  function resize() {
+    dpr=Math.min(window.devicePixelRatio||1,2);
+    width=window.innerWidth; height=window.innerHeight;
+    canvas.width=Math.floor(width*dpr);
+    canvas.height=Math.floor(height*dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    makeParticles(); makeStars();
+  }
+
+  function rotate3D(p, rx, ry, rz) {
+    let x=p.x, y=p.y, z=p.z;
+    let y1=y*Math.cos(rx)-z*Math.sin(rx);
+    let z1=y*Math.sin(rx)+z*Math.cos(rx);
+    y=y1; z=z1;
+    let x1=x*Math.cos(ry)+z*Math.sin(ry);
+    let z2=-x*Math.sin(ry)+z*Math.cos(ry);
+    x=x1; z=z2;
+    let x2=x*Math.cos(rz)-y*Math.sin(rz);
+    let y2=x*Math.sin(rz)+y*Math.cos(rz);
+    return {x:x2,y:y2,z};
+  }
+
+  function drawBackground(t) {
+    ctx.clearRect(0,0,width,height);
+    const bg=ctx.createRadialGradient(width*.5,height*.48,2,width*.5,height*.48,Math.max(width,height)*.68);
+    bg.addColorStop(0,'rgba(77,10,43,.20)');
+    bg.addColorStop(.48,'rgba(35,5,27,.10)');
+    bg.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=bg; ctx.fillRect(0,0,width,height);
+
+    for(const s of stars) {
+      const a=.16+.42*(.5+.5*Math.sin(t*.65+s.phase));
+      ctx.fillStyle=`rgba(255,190,218,${a})`;
+      ctx.beginPath(); ctx.arc(s.x,s.y,s.r,0,Math.PI*2); ctx.fill();
+    }
+  }
+
+  function render(now) {
+    requestAnimationFrame(render);
+    const t=now*.001;
+    const dt=lastTime ? Math.min((now-lastTime)/1000,.04) : 0;
+    lastTime=now;
+    drawBackground(t);
+
+    const elapsed=running ? (now-startedAt)/1000 : 0;
+    // The heart eases into view, then rotates continuously at a calm pace.
+    const reveal=Math.min(1,elapsed/2.7);
+    const ease=reveal*reveal*(3-2*reveal);
+    const yaw=running ? elapsed*.34 : 0;
+    const pitch=.17+Math.sin(t*.34)*.105;
+    const roll=Math.sin(t*.23)*.035;
+    const beat=running ? 1+.022*Math.sin(elapsed*2.15) : 1;
+    const scale=Math.min(width,height)/43;
+    const verticalDrift=Math.sin(t*.55)*2.2;
+    const projected=[];
+
+    for(const p of particles) {
+      const q=rotate3D({x:p.x*beat,y:p.y*beat,z:p.z},pitch,yaw,roll);
+      const perspective=560/(560+q.z*scale);
+      const targetX=width*.5+q.x*scale*perspective;
+      const targetY=height*.51+q.y*scale*perspective+verticalDrift;
+      // Softly fade in from the centre without changing the word's final position.
+      const x=width*.5+(targetX-width*.5)*ease;
+      const y=height*.51+(targetY-height*.51)*ease;
+      projected.push({x,y,z:q.z,p,perspective});
+    }
+
+    projected.sort((a,b)=>a.z-b.z);
+
+    for(const item of projected) {
+      const p=item.p;
+      const depth=(item.z+5.5)/11;
+      const twinkle=.88+.12*Math.sin(t*1.25+p.phase);
+      const alpha=(.40+depth*.56)*twinkle*p.shimmer;
+      ctx.save();
+      ctx.globalAlpha=alpha;
+      ctx.font=`600 ${p.size*item.perspective}px Arial, sans-serif`;
+      ctx.textAlign='center';
+      ctx.textBaseline='middle';
+      ctx.fillStyle=`rgb(255,${Math.round(112+depth*83+p.hue)},${Math.round(166+depth*70)})`;
+      ctx.shadowColor='#ff3c91';
+      ctx.shadowBlur=5+depth*13;
+      ctx.fillText(p.phrase,item.x,item.y);
+      ctx.restore();
+    }
+
+    // A subtle ambient glow behind the heart.
+    const glow=ctx.createRadialGradient(width*.5,height*.51,8,width*.5,height*.51,scale*19);
+    glow.addColorStop(0,`rgba(255,24,105,${.035+.012*Math.sin(t*1.4)})`);
+    glow.addColorStop(1,'rgba(255,24,105,0)');
+    ctx.fillStyle=glow;
+    ctx.fillRect(0,0,width,height);
+  }
+
+  openBtn.addEventListener('click',()=>{
+    if(running) return;
+    running=true;
+    startedAt=performance.now();
+    intro.classList.add('hide');
+    topText.classList.add('show');
+    bottomText.classList.add('show');
+  });
+
+  window.addEventListener('resize',resize);
+  resize();
+  requestAnimationFrame(render);
+})();
+</script>
+</body>
+</html>
